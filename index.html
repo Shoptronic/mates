@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrena tu Cerebro - Práctica de Matemáticas</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Configuración global de la fuente Inter para legibilidad */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+        /* Clases de transición para botones */
+        .btn-interact { transition: background-color 0.2s, transform 0.1s; }
+        .btn-interact:active { transform: scale(0.98); }
+    </style>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+</head>
+<body>
+    <div id="root">
+        </div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Utilidades e Íconos SVG (Lucide) ---
+
+        const Plus = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
+        const Minus = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>;
+        const CheckCircle = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+        const XCircle = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>;
+        const RefreshCw = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>;
+        const Zap = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
+        const Brain = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4c-3.7 0-7 1.3-9 4a12 12 0 0 0 3 8c3.9 3 9 3 12 0a12 12 0 0 0 3-8c-2-2.7-5.3-4-9-4z"/><path d="M8 12h8"/><path d="M8 12c0 2 1.3 4 4 4s4-2 4-4"/><path d="M12 4V20"/></svg>; // Nuevo ícono para el título
+        const History = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v5h5"/><path d="M3.73 13.91a9 9 0 1 0-.96 6.37"/><path d="M12 2v6h6"/><path d="M12 7v5l2 2"/></svg>;
+        const Trash2 = (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>;
+
+        /**
+         * Genera un número aleatorio de dos dígitos (entre 10 y 99).
+         * @returns {number} Número aleatorio.
+         */
+        const getRandomTwoDigit = () => Math.floor(Math.random() * 90) + 10;
+
+        /**
+         * Genera una operación matemática (suma o resta) y sus opciones de respuesta.
+         * @param {string} type - 'sum' o 'rest'.
+         * @returns {object} Objeto con num1, num2, operation, result y options.
+         */
+        const generateOperation = (type) => {
+            let num1 = getRandomTwoDigit();
+            let num2 = getRandomTwoDigit();
+            let result;
+
+            if (type === 'rest') {
+                // Asegurar que el resultado no sea negativo
+                if (num1 < num2) {
+                    [num1, num2] = [num2, num1]; // Intercambiar para que num1 > num2
+                }
+                result = num1 - num2;
+            } else { // 'sum'
+                result = num1 + num2;
+            }
+
+            // --- Generar opciones incorrectas (cercanas al resultado) ---
+            let options = new Set();
+            options.add(result);
+
+            // Generar dos opciones incorrectas únicas y cercanas
+            while (options.size < 3) {
+                let offset = Math.floor(Math.random() * 5) + 1; // Desplazamiento entre 1 y 5
+                let sign = Math.random() < 0.5 ? 1 : -1;
+                let incorrect = result + (offset * sign);
+
+                // Asegurar que la opción incorrecta sea > 0 y no sea el resultado
+                if (incorrect > 0 && incorrect !== result) {
+                    options.add(incorrect);
+                }
+            }
+            
+            // Convertir Set a Array y mezclar para orden aleatorio
+            const mixedOptions = Array.from(options).sort(() => Math.random() - 0.5);
+
+            return {
+                num1,
+                num2,
+                operation: type === 'sum' ? '+' : '-',
+                result,
+                options: mixedOptions,
+                id: Date.now() // ID único para el historial
+            };
+        };
+
+        /**
+         * Componente para mostrar un elemento del historial.
+         */
+        const HistoryItem = ({ item }) => {
+            const resultText = `${item.num1} ${item.operation} ${item.num2} = ${item.result}`;
+            const feedbackText = item.isCorrect 
+                ? `Tú: ${item.userAnswer} (✔ Correcto)` 
+                : `Tú: ${item.userAnswer} (✘ Incorrecto)`;
+            
+            const baseClass = item.isCorrect 
+                ? 'border-green-400 bg-green-50 text-green-800' 
+                : 'border-red-400 bg-red-50 text-red-800';
+
+            return (
+                <div className={`p-3 border-l-4 rounded-md shadow-sm mb-2 text-sm ${baseClass}`}>
+                    <p className="font-bold">{resultText}</p>
+                    <p className="text-xs italic">{feedbackText}</p>
+                </div>
+            );
+        };
+
+        // --- Componente Principal de la Aplicación ---
+
+        const Tab = ({ icon: Icon, label, isActive, onClick }) => (
+            <button
+                className={`flex items-center justify-center w-1/2 py-3 px-4 text-lg font-semibold border-b-4 transition-colors ${
+                    isActive 
+                        ? 'border-blue-600 text-blue-600 bg-blue-50' 
+                        : 'border-transparent text-gray-500 hover:text-blue-500 hover:border-gray-300'
+                }`}
+                onClick={onClick}
+            >
+                <Icon className="w-5 h-5 mr-2" />
+                {label}
+            </button>
+        );
+
+        const MathPracticeApp = () => {
+            const [activeTab, setActiveTab] = useState('sum'); // 'sum' o 'rest'
+            const [currentOp, setCurrentOp] = useState(null);
+            const [userAnswer, setUserAnswer] = useState(null); 
+            const [isResolved, setIsResolved] = useState(false);
+            const [feedback, setFeedback] = useState(null);
+            const [history, setHistory] = useState([]); // Nuevo estado para el historial
+
+            // --- Lógica del Historial (LocalStorage) ---
+
+            // 1. Cargar historial al iniciar
+            useEffect(() => {
+                const storedHistory = localStorage.getItem('mathPracticeHistory');
+                if (storedHistory) {
+                    setHistory(JSON.parse(storedHistory));
+                }
+            }, []);
+
+            // 2. Guardar historial al cambiar
+            useEffect(() => {
+                if (history.length > 0) {
+                    localStorage.setItem('mathPracticeHistory', JSON.stringify(history));
+                } else if (history.length === 0 && localStorage.getItem('mathPracticeHistory')) {
+                    // Borrar si el array se vacía
+                    localStorage.removeItem('mathPracticeHistory');
+                }
+            }, [history]);
+            
+            // Función para generar una nueva operación
+            const newOperation = (type) => {
+                const op = generateOperation(type);
+                setCurrentOp(op);
+                setUserAnswer(null);
+                setIsResolved(false);
+                setFeedback(null);
+            };
+
+            // Efecto para generar una nueva operación al cambiar la pestaña
+            useEffect(() => {
+                newOperation(activeTab);
+            }, [activeTab]);
+
+            // Manejador del botón "Resolver"
+            const handleResolve = () => {
+                if (userAnswer === null) return;
+
+                const isCorrect = userAnswer === currentOp.result;
+                let message;
+
+                if (isCorrect) {
+                    message = "¡Correcto! ¡Bien hecho!";
+                } else {
+                    message = `Incorrecto. La respuesta correcta es ${currentOp.result}.`;
+                }
+
+                setIsResolved(true);
+                setFeedback({ isCorrect, message });
+                
+                // --- Registrar en el Historial ---
+                const newHistoryItem = {
+                    ...currentOp,
+                    userAnswer,
+                    isCorrect,
+                    timestamp: new Date().toISOString(),
+                };
+                // Añadir el nuevo item al principio del historial (más reciente arriba)
+                setHistory(prevHistory => [newHistoryItem, ...prevHistory]);
+            };
+            
+            // Manejador del botón "Borrar Historial"
+            const handleClearHistory = () => {
+                if (window.confirm("¿Estás seguro de que quieres borrar todo el historial? Esta acción es irreversible.")) {
+                    setHistory([]);
+                }
+            };
+
+            // Manejador de la selección de opción
+            const handleOptionClick = (value) => {
+                if (!isResolved) {
+                    setUserAnswer(value);
+                }
+            };
+            
+            // Comprobación para deshabilitar el botón "Resolver"
+            const isResolveDisabled = userAnswer === null || isResolved;
+
+            if (!currentOp) return <div className="text-center p-10">Cargando...</div>;
+
+            // Determinar clases para la operación (tamaño de fuente)
+            const operationClasses = "text-6xl sm:text-7xl font-extrabold tracking-tight text-gray-800 my-10 transition-opacity duration-500";
+            
+            return (
+                <div className="min-h-screen flex flex-col items-center p-4 sm:p-8">
+                    
+                    {/* --- TÍTULO Y LOGO MEJORADOS --- */}
+                    <header className="mb-8 text-center">
+                        <h1 className="text-5xl font-extrabold text-gray-900 mb-2 flex items-center justify-center">
+                            <Brain className="w-10 h-10 mr-4 text-purple-600" />
+                            Entrena tu Cerebro
+                        </h1>
+                        <p className="text-lg text-gray-500">Práctica diaria de matemáticas</p>
+                    </header>
+
+
+                    <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-3 gap-8">
+                        
+                        {/* --- COLUMNA IZQUIERDA: APLICACIÓN PRINCIPAL --- */}
+                        <div className="md:col-span-2 bg-white rounded-2xl shadow-2xl overflow-hidden h-fit">
+                            
+                            {/* --- Pestañas de Navegación --- */}
+                            <div className="flex border-b border-gray-200">
+                                <Tab 
+                                    icon={Plus} 
+                                    label="Sumar" 
+                                    isActive={activeTab === 'sum'} 
+                                    onClick={() => setActiveTab('sum')} 
+                                />
+                                <Tab 
+                                    icon={Minus} 
+                                    label="Restar" 
+                                    isActive={activeTab === 'rest'} 
+                                    onClick={() => setActiveTab('rest')} 
+                                />
+                            </div>
+
+                            {/* --- Área Principal de la Operación --- */}
+                            <div className="p-6 sm:p-10 text-center">
+                                
+                                {/* Visualización de la Operación */}
+                                <div className={operationClasses}>
+                                    <span>{currentOp.num1}</span>
+                                    <span className="mx-4 text-blue-600">{currentOp.operation}</span>
+                                    <span>{currentOp.num2}</span>
+                                    <span className="mx-4 text-gray-400">=</span>
+                                    <span className="text-blue-600 opacity-0">{currentOp.result}</span>
+                                </div>
+
+                                {/* Opciones de Respuesta */}
+                                <div className="grid grid-cols-3 gap-4 mb-8">
+                                    {currentOp.options.map((option, index) => {
+                                        const isSelected = option === userAnswer;
+                                        let optionClass = "btn-interact py-4 sm:py-6 text-2xl font-bold rounded-xl border-2 transition-all duration-200 shadow-md";
+
+                                        if (isResolved) {
+                                            if (option === currentOp.result) {
+                                                optionClass += " bg-green-500 text-white border-green-700 shadow-green-400/50";
+                                            } else if (isSelected) {
+                                                optionClass += " bg-red-400 text-white border-red-600 opacity-60";
+                                            } else {
+                                                optionClass += " bg-gray-100 text-gray-600 opacity-60";
+                                            }
+                                        } else {
+                                            optionClass += isSelected 
+                                                ? " bg-blue-500 text-white border-blue-700 shadow-blue-400/50 scale-[1.03]" 
+                                                : " bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200";
+                                        }
+
+                                        return (
+                                            <button
+                                                key={index}
+                                                onClick={() => handleOptionClick(option)}
+                                                className={optionClass}
+                                                disabled={isResolved}
+                                            >
+                                                {option}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {/* Botones de Interacción */}
+                                <div className="flex space-x-4">
+                                    <button
+                                        onClick={handleResolve}
+                                        disabled={isResolveDisabled}
+                                        className="btn-interact flex-1 flex items-center justify-center p-4 text-lg font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 shadow-lg"
+                                    >
+                                        <Zap className="w-5 h-5 mr-2" />
+                                        Resolver
+                                    </button>
+
+                                    <button
+                                        onClick={() => newOperation(activeTab)}
+                                        disabled={!isResolved}
+                                        className="btn-interact flex-1 flex items-center justify-center p-4 text-lg font-bold text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 disabled:opacity-50 shadow-md"
+                                    >
+                                        <RefreshCw className="w-5 h-5 mr-2" />
+                                        Nueva Operación
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* --- Área de Retroalimentación --- */}
+                            {feedback && (
+                                <div 
+                                    className={`p-6 sm:p-8 mt-4 transition-all duration-300 ${
+                                        feedback.isCorrect 
+                                            ? 'bg-green-100 text-green-800 border-t-4 border-green-500' 
+                                            : 'bg-red-100 text-red-800 border-t-4 border-red-500'
+                                    }`}
+                                >
+                                    <div className="flex items-center text-xl font-bold">
+                                        {feedback.isCorrect ? <CheckCircle className="w-6 h-6 mr-3" /> : <XCircle className="w-6 h-6 mr-3" />}
+                                        {feedback.message}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* --- COLUMNA DERECHA: HISTORIAL --- */}
+                        <div className="md:col-span-1 bg-white rounded-2xl shadow-lg p-6 h-fit">
+                            <div className="flex justify-between items-center mb-4 border-b pb-3">
+                                <h2 className="text-xl font-bold text-gray-800 flex items-center">
+                                    <History className="w-5 h-5 mr-2 text-purple-600" />
+                                    Historial de Práctica
+                                </h2>
+                                {history.length > 0 && (
+                                    <button
+                                        onClick={handleClearHistory}
+                                        className="text-red-500 hover:text-red-700 text-sm font-semibold flex items-center transition-colors"
+                                    >
+                                        <Trash2 className="w-4 h-4 mr-1" />
+                                        Borrar Historial
+                                    </button>
+                                )}
+                            </div>
+                            
+                            {history.length === 0 ? (
+                                <p className="text-gray-500 italic text-sm">Aún no has completado ninguna operación. ¡Empieza a practicar!</p>
+                            ) : (
+                                <div className="max-h-[70vh] overflow-y-auto pr-2">
+                                    {history.map(item => (
+                                        <HistoryItem key={item.id} item={item} />
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Montaje de la Aplicación ---
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<MathPracticeApp />);
+    </script>
+</body>
+</html>
